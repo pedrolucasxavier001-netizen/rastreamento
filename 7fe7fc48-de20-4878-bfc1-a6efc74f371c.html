@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rastreador de Encomendas — São Paulo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asphalt-900:#14171C;
+    --asphalt-800:#1B1F26;
+    --asphalt-700:#22262F;
+    --asphalt-600:#2C313B;
+    --line:#33394480;
+    --concrete:#EDEAE0;
+    --concrete-dim:#9CA0A8;
+    --concrete-mute:#6B7178;
+    --hwy-yellow:#FFC53D;
+    --hwy-yellow-dim:#3A331A;
+    --signal-green:#4FBE7E;
+    --signal-green-dim:#1B3327;
+    --transit-blue:#5B9BEF;
+    --transit-blue-dim:#1B2A42;
+    --danger:#E4685A;
+    --danger-dim:#3A1F1D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--asphalt-900);
+    color:var(--concrete);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:40px 20px 80px;
+  }
+  .wrap{max-width:860px;margin:0 auto;}
+
+  .hairline-road{
+    height:6px;
+    background:repeating-linear-gradient(90deg, var(--hwy-yellow) 0 28px, transparent 28px 48px);
+    border-radius:3px;
+    opacity:.85;
+    margin-bottom:28px;
+  }
+
+  header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:24px;}
+  h1{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    font-size:42px;
+    letter-spacing:0.01em;
+    line-height:1;
+    text-transform:uppercase;
+  }
+  .subtitle{color:var(--concrete-dim);font-size:14px;margin-top:6px;}
+
+  button.primary{
+    background:var(--hwy-yellow);
+    color:#2A2205;
+    border:none;
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:600;
+    font-size:16px;
+    letter-spacing:0.02em;
+    text-transform:uppercase;
+    padding:12px 22px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:transform .15s ease, background .15s ease;
+  }
+  button.primary:hover{background:#FFD05C;}
+  button.primary:active{transform:scale(0.97);}
+
+  button.mode-toggle{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--concrete-dim);
+    font-size:13px;
+    padding:9px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    display:flex;align-items:center;gap:6px;
+  }
+  button.mode-toggle:hover{border-color:var(--concrete-mute);color:var(--concrete);}
+
+  button.ghost{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--concrete-dim);
+    font-size:14px;
+    padding:10px 18px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--concrete-mute);color:var(--concrete);}
+  button.small-danger{
+    background:transparent;border:none;color:var(--concrete-mute);
+    font-size:12px;cursor:pointer;padding:4px 8px;
+  }
+  button.small-danger:hover{color:var(--danger);}
+
+  /* CLIENT SEARCH */
+  .search-panel{
+    background:var(--asphalt-800);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:28px 26px;
+    text-align:center;
+  }
+  .search-panel h2{
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:24px;font-weight:600;text-transform:uppercase;
+    margin-bottom:6px;letter-spacing:0.01em;
+  }
+  .search-panel p{color:var(--concrete-dim);font-size:14px;margin-bottom:20px;}
+  .search-bar{display:flex;gap:10px;max-width:440px;margin:0 auto;}
+  .search-bar input{
+    flex:1;background:var(--asphalt-700);border:1px solid var(--line);
+    color:var(--concrete);font-family:'JetBrains Mono',monospace;font-size:14px;
+    padding:12px 14px;border-radius:6px;outline:none;letter-spacing:0.03em;
+    text-transform:uppercase;
+  }
+  .search-bar input:focus{border-color:var(--hwy-yellow);}
+  .search-bar button{white-space:nowrap;}
+  .search-msg{font-size:13px;color:var(--danger);margin-top:14px;display:none;}
+
+  .result-card{
+    margin-top:24px;
+    background:var(--asphalt-800);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px 22px;
+    display:none;
+  }
+  .result-card.open{display:block;}
+
+  .code{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    color:var(--concrete-dim);
+    letter-spacing:0.02em;
+  }
+  .route{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:600;
+    font-size:20px;
+    margin-top:4px;
+    text-transform:uppercase;
+  }
+  .route .arrow{color:var(--hwy-yellow);margin:0 8px;}
+  .status-pill{
+    font-size:12px;
+    font-weight:500;
+    padding:5px 12px;
+    border-radius:20px;
+    white-space:nowrap;
+  }
+  .status-pill.transit{background:var(--transit-blue-dim);color:var(--transit-blue);}
+  .status-pill.delivered{background:var(--signal-green-dim);color:var(--signal-green);}
+  .status-pill.held{background:var(--danger-dim);color:var(--danger);}
+
+  .held-banner{
+    display:flex;align-items:flex-start;gap:10px;
+    background:var(--danger-dim);border:1px solid #5A2A26;
+    border-radius:8px;padding:12px 14px;margin-top:14px;
+    font-size:13px;color:#F0B4AC;line-height:1.5;
+  }
+  .held-banner .ic{font-size:16px;flex-shrink:0;}
+
+  .stop-marker.blocked{background:var(--danger);border-color:var(--danger);}
+
+  button.release{
+    background:var(--danger-dim);border:1px solid #5A2A26;color:var(--danger);
+    font-size:13px;font-weight:500;padding:9px 16px;border-radius:6px;cursor:pointer;
+  }
+  button.release:hover{background:#4A2622;}
+
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+
+  .progress-track{
+    position:relative;height:5px;background:var(--asphalt-600);
+    border-radius:3px;margin-top:16px;
+  }
+  .progress-fill{
+    position:absolute;left:0;top:0;height:100%;
+    background:var(--hwy-yellow);border-radius:3px;
+    transition:width .4s ease;
+  }
+  .progress-fill.done{background:var(--signal-green);}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--concrete-mute);margin-top:8px;flex-wrap:wrap;gap:4px;}
+
+  .stop{display:flex;gap:12px;padding:10px 0;}
+  .stop-marker{
+    width:10px;height:10px;border-radius:50%;
+    margin-top:4px;flex-shrink:0;
+    background:var(--asphalt-600);
+    border:2px solid var(--concrete-mute);
+  }
+  .stop-marker.done{background:var(--hwy-yellow);border-color:var(--hwy-yellow);}
+  .stop-marker.current{background:var(--signal-green);border-color:var(--signal-green);}
+  .stop-text{flex:1;}
+  .stop-label{font-size:14px;font-weight:500;}
+  .stop-label.pending{color:var(--concrete-mute);}
+  .stop-place{font-size:13px;color:var(--concrete-dim);margin-top:2px;}
+  .stop-date{font-size:12px;color:var(--concrete-mute);white-space:nowrap;font-family:'JetBrains Mono',monospace;}
+  .timeline-title{font-size:12px;color:var(--concrete-mute);text-transform:uppercase;letter-spacing:0.04em;margin-top:18px;margin-bottom:4px;padding-top:16px;border-top:1px solid var(--line);}
+
+  /* ADMIN */
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  .stat{
+    background:var(--asphalt-800);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 16px;
+  }
+  .stat-num{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;line-height:1;}
+  .stat-label{font-size:12px;color:var(--concrete-dim);margin-top:4px;text-transform:uppercase;letter-spacing:0.03em;}
+  .stat.transit .stat-num{color:var(--transit-blue);}
+  .stat.delivered .stat-num{color:var(--signal-green);}
+
+  .admin-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px;}
+  .admin-label{
+    font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:600;
+    text-transform:uppercase;color:var(--hwy-yellow);
+  }
+
+  .panel{
+    background:var(--asphalt-800);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px 24px;
+    margin-bottom:24px;
+  }
+  .panel h2{
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:20px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    margin-bottom:16px;
+    color:var(--hwy-yellow);
+  }
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1/-1;}
+  label{font-size:12px;color:var(--concrete-dim);text-transform:uppercase;letter-spacing:0.04em;}
+  input, select, textarea{
+    background:var(--asphalt-700);
+    border:1px solid var(--line);
+    color:var(--concrete);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    padding:10px 12px;
+    border-radius:6px;
+    outline:none;
+    width:100%;
+  }
+  textarea{resize:vertical;min-height:60px;}
+  input:focus, select:focus, textarea:focus{border-color:var(--hwy-yellow);}
+  .form-actions{display:flex;gap:10px;margin-top:18px;}
+  .pin-error{font-size:13px;color:var(--danger);margin-top:10px;display:none;}
+
+  #list{display:flex;flex-direction:column;gap:14px;}
+  .card{
+    background:var(--asphalt-800);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px 20px;
+    cursor:pointer;
+    transition:border-color .15s ease;
+  }
+  .card:hover{border-color:#3D4552;}
+  .detail{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:none;}
+  .detail.open{display:block;}
+
+  .info-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;
+    background:var(--asphalt-700);
+    border-radius:8px;
+    padding:14px 16px;
+    margin-bottom:16px;
+  }
+  .info-item .k{font-size:11px;color:var(--concrete-mute);text-transform:uppercase;letter-spacing:0.03em;}
+  .info-item .v{font-size:13px;color:var(--concrete);margin-top:2px;}
+  .info-item.full{grid-column:1/-1;}
+
+  .empty{
+    text-align:center;padding:40px 20px;color:var(--concrete-mute);
+    font-size:14px;
+  }
+  .empty .big{
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:22px;color:var(--concrete-dim);
+    text-transform:uppercase;margin-bottom:8px;
+  }
+
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,12,15,0.7);
+    display:none;align-items:center;justify-content:center;z-index:50;
+    padding:20px;
+  }
+  .overlay.open{display:flex;}
+  .pin-box{
+    background:var(--asphalt-800);border:1px solid var(--line);
+    border-radius:10px;padding:26px 28px;max-width:340px;width:100%;
+  }
+  .pin-box h3{
+    font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:600;
+    text-transform:uppercase;color:var(--hwy-yellow);margin-bottom:8px;
+  }
+  .pin-box p{font-size:13px;color:var(--concrete-dim);margin-bottom:16px;line-height:1.5;}
+  .pin-box input{text-align:center;letter-spacing:0.3em;font-size:18px;font-family:'JetBrains Mono',monospace;}
+  .pin-actions{display:flex;gap:10px;margin-top:16px;}
+
+  /* HERO + MARKETING */
+  .hero{
+    text-align:center;
+    padding:8px 10px 32px;
+  }
+  .hero .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--hwy-yellow-dim);color:var(--hwy-yellow);
+    font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.04em;
+    padding:6px 14px;border-radius:20px;margin-bottom:16px;
+  }
+  .hero h2{
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;
+    font-size:34px;text-transform:uppercase;line-height:1.05;letter-spacing:0.01em;
+    margin-bottom:10px;
+  }
+  .hero h2 span{color:var(--hwy-yellow);}
+  .hero p{color:var(--concrete-dim);font-size:15px;max-width:480px;margin:0 auto;}
+
+  .route-strip{
+    position:relative;
+    background:var(--asphalt-800);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:22px 24px 26px;
+    margin-bottom:24px;
+    overflow:hidden;
+  }
+  .route-strip .cities{display:flex;justify-content:space-between;font-size:13px;color:var(--concrete-dim);margin-bottom:14px;}
+  .route-strip .cities b{color:var(--concrete);font-weight:500;}
+  .road-track{
+    position:relative;height:4px;
+    background:repeating-linear-gradient(90deg, var(--asphalt-600) 0 14px, transparent 14px 22px);
+    border-radius:2px;
+  }
+  .road-track::before, .road-track::after{
+    content:'';position:absolute;top:50%;width:10px;height:10px;border-radius:50%;
+    background:var(--hwy-yellow);transform:translateY(-50%);
+  }
+  .road-track::before{left:0;}
+  .road-track::after{right:0;background:var(--signal-green);}
+  .truck-marker{
+    position:absolute;top:-9px;left:0;font-size:20px;
+    animation:drive 5s ease-in-out infinite;
+  }
+  @keyframes drive{
+    0%{left:2%;}
+    50%{left:88%;}
+    100%{left:2%;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .truck-marker{animation:none;left:45%;}
+  }
+
+  .trust-row{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+    margin-bottom:28px;
+  }
+  .trust-item{
+    background:var(--asphalt-800);border:1px solid var(--line);border-radius:10px;
+    padding:16px 14px;text-align:center;
+  }
+  .trust-item .ic{font-size:22px;margin-bottom:8px;}
+  .trust-item .t{font-size:13px;font-weight:500;color:var(--concrete);}
+  .trust-item .d{font-size:12px;color:var(--concrete-mute);margin-top:4px;line-height:1.4;}
+
+  .steps-row{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+    margin-top:32px;
+  }
+  .step{position:relative;padding-left:2px;}
+  .step .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;
+    background:var(--hwy-yellow-dim);color:var(--hwy-yellow);
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;
+    margin-bottom:10px;
+  }
+  .step .t{font-size:14px;font-weight:500;color:var(--concrete);}
+  .step .d{font-size:12px;color:var(--concrete-dim);margin-top:4px;line-height:1.5;}
+
+  .section-title{
+    font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:20px;
+    text-transform:uppercase;letter-spacing:0.01em;margin:36px 0 14px;
+    color:var(--concrete);
+  }
+
+  .faq-item{
+    background:var(--asphalt-800);border:1px solid var(--line);border-radius:8px;
+    margin-bottom:10px;overflow:hidden;
+  }
+  .faq-q{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 16px;cursor:pointer;font-size:14px;font-weight:500;
+    color:var(--concrete);
+  }
+  .faq-q .chev{color:var(--hwy-yellow);font-size:12px;transition:transform .2s ease;}
+  .faq-item.open .faq-q .chev{transform:rotate(180deg);}
+  .faq-a{
+    max-height:0;overflow:hidden;transition:max-height .25s ease;
+    font-size:13px;color:var(--concrete-dim);line-height:1.6;
+  }
+  .faq-a-inner{padding:0 16px 16px;}
+  .faq-item.open .faq-a{max-height:200px;}
+
+  .support-strip{
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;
+    margin-top:14px;margin-bottom:8px;
+  }
+  .support-card{
+    background:var(--asphalt-800);border:1px solid var(--line);border-radius:10px;
+    padding:16px;
+  }
+  .support-card .t{font-size:13px;font-weight:500;color:var(--concrete);display:flex;align-items:center;gap:8px;}
+  .support-card .d{font-size:12px;color:var(--concrete-mute);margin-top:6px;line-height:1.5;}
+
+  .testimonials{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+  .testimonial{
+    background:var(--asphalt-800);border:1px solid var(--line);border-radius:10px;
+    padding:16px;font-size:13px;color:var(--concrete-dim);line-height:1.6;
+  }
+  .testimonial .stars{color:var(--hwy-yellow);font-size:13px;margin-bottom:8px;}
+  .testimonial .author{margin-top:10px;font-size:12px;color:var(--concrete-mute);font-weight:500;}
+
+  .hidden{display:none !important;}
+
+  @media (max-width:560px){
+    .trust-row, .steps-row, .support-strip, .testimonials{grid-template-columns:1fr;}
+    .hero h2{font-size:26px;}
+    .form-grid, .info-grid{grid-template-columns:1fr;}
+    .stats-row{grid-template-columns:1fr;}
+    h1{font-size:32px;}
+    .search-bar{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hairline-road"></div>
+  <header>
+    <div>
+      <h1>Rastreador de encomendas</h1>
+      <p class="subtitle">Acompanhe sua entrega em poucos cliques</p>
+    </div>
+    <button class="mode-toggle" id="btn-mode-toggle">🔒 Área administrativa</button>
+  </header>
+
+  <!-- CLIENT VIEW -->
+  <div id="client-view">
+    <div class="hero">
+      <div class="badge">🚚 Rastreamento ponta a ponta</div>
+      <h2>Sua encomenda, <span>rota por rota</span></h2>
+      <p>Acompanhe cada etapa da viagem em tempo real, do momento da coleta até a porta da sua casa.</p>
+    </div>
+
+    <div class="route-strip">
+      <div class="cities"><b>📍 Coleta</b><span>Rodovia acompanhada</span><b>Seu destino 🏁</b></div>
+      <div class="road-track">
+        <span class="truck-marker">🚚</span>
+      </div>
+    </div>
+
+    <div class="trust-row">
+      <div class="trust-item">
+        <div class="ic">🔍</div>
+        <div class="t">Rastreamento por código</div>
+        <div class="d">Basta o código enviado na compra</div>
+      </div>
+      <div class="trust-item">
+        <div class="ic">📦</div>
+        <div class="t">Rota detalhada</div>
+        <div class="d">Cada etapa do trajeto, com datas</div>
+      </div>
+      <div class="trust-item">
+        <div class="ic">✅</div>
+        <div class="t">Atualizado todo dia</div>
+        <div class="d">Status sempre em dia até a entrega</div>
+      </div>
+    </div>
+
+    <div class="search-panel">
+      <h2>Rastrear encomenda</h2>
+      <p>Digite o código que você recebeu para acompanhar a rota.</p>
+      <div class="search-bar">
+        <input id="search-code" type="text" placeholder="Ex: BR1234-SPMG-567">
+        <button class="primary" id="btn-search">Rastrear</button>
+      </div>
+      <div class="search-msg" id="search-msg">Código não encontrado. Confira e tente novamente.</div>
+    </div>
+    <div class="result-card" id="result-card"></div>
+
+    <div class="steps-row">
+      <div class="step">
+        <div class="num">1</div>
+        <div class="t">Receba o código</div>
+        <div class="d">Enviado assim que sua encomenda é coletada em São Paulo.</div>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <div class="t">Digite acima</div>
+        <div class="d">Cole ou digite o código exatamente como recebido.</div>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <div class="t">Acompanhe a rota</div>
+        <div class="d">Veja o status atual e a linha do tempo completa.</div>
+      </div>
+    </div>
+
+    <div class="section-title">O que dizem nossos clientes</div>
+    <div class="testimonials">
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        Consegui ver exatamente em qual etapa minha encomenda estava, sem precisar ligar pra ninguém.
+        <div class="author">— Mariana T.</div>
+      </div>
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        Chegou no prazo certinho e a linha do tempo foi bem clara sobre cada etapa da rota.
+        <div class="author">— Carlos E.</div>
+      </div>
+    </div>
+
+    <div class="section-title">Precisa de ajuda?</div>
+    <div class="support-strip">
+      <div class="support-card">
+        <div class="t">💬 Fale conosco</div>
+        <div class="d">Atendimento pelo WhatsApp de segunda a sábado, das 8h às 19h.</div>
+      </div>
+      <div class="support-card">
+        <div class="t">📄 Nota fiscal</div>
+        <div class="d">O código de rastreio também consta na nota fiscal da sua compra.</div>
+      </div>
+    </div>
+
+    <div class="section-title">Perguntas frequentes</div>
+    <div id="faq-list">
+      <div class="faq-item">
+        <div class="faq-q"><span>Não encontrei meu código, o que faço?</span><span class="chev">▾</span></div>
+        <div class="faq-a"><div class="faq-a-inner">Confira o e-mail ou a nota fiscal da compra. Se o código continuar não aparecendo, entre em contato com o suporte.</div></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span>Com que frequência o status é atualizado?</span><span class="chev">▾</span></div>
+        <div class="faq-a"><div class="faq-a-inner">O status avança automaticamente a cada dia, conforme a encomenda percorre as etapas da rota até a entrega.</div></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span>Posso alterar o endereço de entrega?</span><span class="chev">▾</span></div>
+        <div class="faq-a"><div class="faq-a-inner">Alterações de endereço precisam ser feitas diretamente com o suporte antes da saída para entrega.</div></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><span>O que acontece se eu não estiver em casa?</span><span class="chev">▾</span></div>
+        <div class="faq-a"><div class="faq-a-inner">O entregador tenta novamente no dia seguinte. Após tentativas sem sucesso, a encomenda fica disponível para retirada.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="admin-view" class="hidden">
+    <div class="admin-bar">
+      <div class="admin-label">Painel administrativo</div>
+      <button class="primary" id="btn-new">+ Nova encomenda</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+      <div class="stat transit"><div class="stat-num" id="stat-transit">0</div><div class="stat-label">Em trânsito</div></div>
+      <div class="stat delivered"><div class="stat-num" id="stat-delivered">0</div><div class="stat-label">Entregues</div></div>
+    </div>
+
+    <div class="panel hidden" id="form-panel">
+      <h2>Nova encomenda</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-destino">Cidade de destino</label>
+          <input id="f-destino" type="text" placeholder="Itabira, MG" value="Itabira, MG">
+        </div>
+        <div class="field">
+          <label for="f-dias">Prazo (dias)</label>
+          <input id="f-dias" type="number" min="1" max="15" value="4">
+        </div>
+        <div class="field">
+          <label for="f-data">Data de postagem</label>
+          <input id="f-data" type="date">
+        </div>
+        <div class="field">
+          <label for="f-codigo">Código de rastreio</label>
+          <input id="f-codigo" type="text" placeholder="gerado automaticamente">
+        </div>
+        <div class="field">
+          <label for="f-remetente">Remetente</label>
+          <input id="f-remetente" type="text" placeholder="Nome de quem envia">
+        </div>
+        <div class="field">
+          <label for="f-destinatario">Destinatário</label>
+          <input id="f-destinatario" type="text" placeholder="Nome de quem recebe">
+        </div>
+        <div class="field">
+          <label for="f-telefone">Telefone do destinatário</label>
+          <input id="f-telefone" type="tel" placeholder="(31) 90000-0000">
+        </div>
+        <div class="field">
+          <label for="f-servico">Tipo de serviço</label>
+          <select id="f-servico">
+            <option>Padrão</option>
+            <option>Expresso</option>
+            <option>Econômico</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-transportadora">Transportadora</label>
+          <input id="f-transportadora" type="text" placeholder="Rota Direta Transportes" value="Rota Direta Transportes">
+        </div>
+        <div class="field">
+          <label for="f-peso">Peso (kg)</label>
+          <input id="f-peso" type="number" min="0" step="0.1" placeholder="1.5">
+        </div>
+        <div class="field">
+          <label for="f-valor">Valor declarado (R$)</label>
+          <input id="f-valor" type="number" min="0" step="0.01" placeholder="0,00">
+        </div>
+        <div class="field">
+          <label for="f-endereco">Endereço de entrega</label>
+          <input id="f-endereco" type="text" placeholder="Rua, número, bairro">
+        </div>
+        <div class="field full">
+          <label for="f-obs">Observações</label>
+          <textarea id="f-obs" placeholder="Frágil, entregar em horário comercial, etc."></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="primary" id="btn-save">Salvar encomenda</button>
+        <button class="ghost" id="btn-cancel">Cancelar</button>
+      </div>
+    </div>
+
+    <div id="list"></div>
+    <div class="empty" id="empty-state" style="display:none;">
+      <div class="big">Nenhuma encomenda ainda</div>
+      <div>Clique em "Nova encomenda" para começar a rastrear.</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pin-overlay">
+  <div class="pin-box">
+    <h3 id="pin-title">Definir PIN de acesso</h3>
+    <p id="pin-desc">Crie um PIN para proteger o painel administrativo. Só quem souber o PIN vê os totais e cadastra novas encomendas.</p>
+    <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+    <div class="pin-error" id="pin-error">PIN incorreto. Tente novamente.</div>
+    <div class="pin-actions">
+      <button class="primary" id="pin-confirm" style="flex:1;">Confirmar</button>
+      <button class="ghost" id="pin-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'encomendas';
+const PIN_KEY = 'admin-pin';
+let encomendas = [];
+let openId = null;
+let adminPin = null;
+let isAdmin = false;
+let pinStep = null;
+let pinFirstEntry = null;
+
+const clientView = document.getElementById('client-view');
+const adminView = document.getElementById('admin-view');
+const formPanel = document.getElementById('form-panel');
+const listEl = document.getElementById('list');
+const emptyState = document.getElementById('empty-state');
+const overlay = document.getElementById('pin-overlay');
+const pinInput = document.getElementById('pin-input');
+const pinTitle = document.getElementById('pin-title');
+const pinDesc = document.getElementById('pin-desc');
+const pinError = document.getElementById('pin-error');
+const modeToggleBtn = document.getElementById('btn-mode-toggle');
+
+document.getElementById('f-data').valueAsDate = new Date();
+
+/* FAQ accordion */
+document.querySelectorAll('#faq-list .faq-item').forEach(item => {
+  item.querySelector('.faq-q').addEventListener('click', () => {
+    item.classList.toggle('open');
+  });
+});
+
+/* mode toggle */
+modeToggleBtn.addEventListener('click', () => {
+  if(isAdmin){
+    isAdmin = false;
+    formPanel.classList.add('hidden');
+    adminView.classList.add('hidden');
+    clientView.classList.remove('hidden');
+    modeToggleBtn.textContent = '🔒 Área administrativa';
+  } else {
+    openPinFlow('enter-admin');
+  }
+});
+
+function openPinFlow(intent){
+  pinError.style.display = 'none';
+  pinInput.value = '';
+  if(adminPin === null){
+    pinStep = 'create';
+    pinFirstEntry = null;
+    pinTitle.textContent = 'Definir PIN de acesso';
+    pinDesc.textContent = 'Crie um PIN para proteger o painel administrativo. Só quem souber o PIN vê os totais e cadastra novas encomendas.';
+  } else {
+    pinStep = 'verify';
+    pinTitle.textContent = 'Digite seu PIN';
+    pinDesc.textContent = 'Acesso restrito ao administrador.';
+  }
+  overlay.dataset.intent = intent;
+  overlay.classList.add('open');
+  setTimeout(() => pinInput.focus(), 50);
+}
+
+document.getElementById('pin-cancel').addEventListener('click', () => {
+  overlay.classList.remove('open');
+});
+document.getElementById('pin-confirm').addEventListener('click', handlePinConfirm);
+pinInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') handlePinConfirm(); });
+
+async function handlePinConfirm(){
+  const val = pinInput.value.trim();
+  if(val.length < 4){
+    pinError.textContent = 'Use um PIN com pelo menos 4 dígitos.';
+    pinError.style.display = 'block';
+    return;
+  }
+  if(pinStep === 'create'){
+    if(pinFirstEntry === null){
+      pinFirstEntry = val;
+      pinInput.value = '';
+      pinTitle.textContent = 'Confirme o PIN';
+      pinDesc.textContent = 'Digite o mesmo PIN novamente para confirmar.';
+      pinError.style.display = 'none';
+      return;
+    } else {
+      if(val !== pinFirstEntry){
+        pinError.textContent = 'Os PINs não coincidem. Tente novamente.';
+        pinError.style.display = 'block';
+        pinFirstEntry = null;
+        pinInput.value = '';
+        pinTitle.textContent = 'Definir PIN de acesso';
+        return;
+      }
+      adminPin = val;
+      await window.storage.set(PIN_KEY, adminPin, true);
+      enterAdmin();
+    }
+  } else {
+    if(val === adminPin){
+      enterAdmin();
+    } else {
+      pinError.textContent = 'PIN incorreto. Tente novamente.';
+      pinError.style.display = 'block';
+      pinInput.value = '';
+    }
+  }
+}
+
+function enterAdmin(){
+  overlay.classList.remove('open');
+  isAdmin = true;
+  clientView.classList.add('hidden');
+  adminView.classList.remove('hidden');
+  modeToggleBtn.textContent = 'Sair do modo administrador';
+  render();
+}
+
+document.getElementById('btn-new').addEventListener('click', () => {
+  formPanel.classList.toggle('hidden');
+});
+document.getElementById('btn-cancel').addEventListener('click', () => {
+  formPanel.classList.add('hidden');
+});
+
+function genCode(){
+  const n = Math.floor(1000 + Math.random()*9000);
+  return 'BR' + n + '-SPMG-' + Math.floor(100 + Math.random()*900);
+}
+
+document.getElementById('btn-save').addEventListener('click', async () => {
+  const destino = document.getElementById('f-destino').value.trim() || 'Itabira, MG';
+  const dias = Math.max(1, Math.min(15, parseInt(document.getElementById('f-dias').value) || 4));
+  const dataInput = document.getElementById('f-data').valueAsDate || new Date();
+  let codigo = document.getElementById('f-codigo').value.trim() || genCode();
+
+  const novo = {
+    id: Date.now().toString(),
+    codigo,
+    destino,
+    dias,
+    postDate: dataInput.toISOString(),
+    remetente: document.getElementById('f-remetente').value.trim() || 'Não informado',
+    destinatario: document.getElementById('f-destinatario').value.trim() || 'Não informado',
+    telefone: document.getElementById('f-telefone').value.trim() || 'Não informado',
+    servico: document.getElementById('f-servico').value,
+    transportadora: document.getElementById('f-transportadora').value.trim() || 'Rota Direta Transportes',
+    peso: document.getElementById('f-peso').value || '—',
+    valor: document.getElementById('f-valor').value || '—',
+    endereco: document.getElementById('f-endereco').value.trim() || 'Não informado',
+    obs: document.getElementById('f-obs').value.trim() || 'Nenhuma'
+  };
+
+  encomendas.push(novo);
+  await saveEncomendas();
+
+  ['f-destino','f-codigo','f-remetente','f-destinatario','f-telefone','f-transportadora','f-peso','f-valor','f-endereco','f-obs']
+    .forEach(id => { if(id !== 'f-destino' && id !== 'f-transportadora') document.getElementById(id).value = ''; });
+  document.getElementById('f-destino').value = 'Itabira, MG';
+  document.getElementById('f-transportadora').value = 'Rota Direta Transportes';
+  document.getElementById('f-dias').value = '4';
+
+  formPanel.classList.add('hidden');
+  openId = novo.id;
+  render();
+});
+
+async function saveEncomendas(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(encomendas), true);
+  }catch(e){
+    console.error('Falha ao salvar', e);
+  }
+}
+
+async function loadEncomendas(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY, true);
+    encomendas = result ? JSON.parse(result.value) : [];
+  }catch(e){
+    encomendas = [];
+  }
+  try{
+    const pinResult = await window.storage.get(PIN_KEY, true);
+    adminPin = pinResult ? pinResult.value : null;
+  }catch(e){
+    adminPin = null;
+  }
+}
+
+async function removeEncomenda(id){
+  encomendas = encomendas.filter(e => e.id !== id);
+  await saveEncomendas();
+  render();
+}
+
+function buildStages(destino, dias){
+  const stages = [];
+  stages.push({label:'Pedido coletado', place:'São Paulo, SP'});
+  for(let i=1; i<dias-1; i++){
+    stages.push({label:'Em trânsito', place:'Rodovia rumo a ' + destino});
+  }
+  if(dias >= 2) stages.push({label:'Saiu para entrega', place: destino});
+  stages.push({label:'Entregue', place: destino});
+  return stages;
+}
+
+function fmtDate(d){
+  return d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+}
+
+function computeStatus(enc){
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const stages = buildStages(enc.destino, enc.dias);
+  const postDate = new Date(enc.postDate);
+  postDate.setHours(0,0,0,0);
+  const msPerDay = 86400000;
+  const diffDays = Math.floor((today - postDate) / msPerDay);
+  const reachedEnd = diffDays >= enc.dias;
+  const delivered = !!enc.liberada;
+  const held = reachedEnd && !delivered;
+  const lastIdx = stages.length - 1;
+  const capIdx = Math.max(0, lastIdx - 1);
+  const stageIdx = delivered ? lastIdx : Math.max(0, Math.min(capIdx, diffDays));
+  const pct = delivered ? 100 : Math.round((stageIdx / lastIdx) * 100);
+  return {stages, postDate, stageIdx, delivered, held, pct, msPerDay, lastIdx};
+}
+
+async function releaseEncomenda(id){
+  const enc = encomendas.find(e => e.id === id);
+  if(!enc) return;
+  enc.liberada = true;
+  enc.liberadaEm = new Date().toISOString();
+  await saveEncomendas();
+  render();
+}
+
+/* CLIENT SEARCH */
+document.getElementById('btn-search').addEventListener('click', doSearch);
+document.getElementById('search-code').addEventListener('keydown', (e) => { if(e.key === 'Enter') doSearch(); });
+
+async function doSearch(){
+  await loadEncomendas();
+  const q = document.getElementById('search-code').value.trim().toUpperCase();
+  const msg = document.getElementById('search-msg');
+  const resultCard = document.getElementById('result-card');
+  msg.style.display = 'none';
+  resultCard.classList.remove('open');
+  resultCard.innerHTML = '';
+
+  if(!q){ return; }
+  const enc = encomendas.find(e => e.codigo.toUpperCase() === q);
+  if(!enc){
+    msg.style.display = 'block';
+    return;
+  }
+
+  const {stages, postDate, stageIdx, delivered, held, pct, msPerDay, lastIdx} = computeStatus(enc);
+
+  resultCard.innerHTML = `
+    <div class="card-top">
+      <div>
+        <div class="code">${enc.codigo}</div>
+        <div class="route">São Paulo<span class="arrow">→</span>${enc.destino}</div>
+      </div>
+      <div class="status-pill ${delivered ? 'delivered' : (held ? 'held' : 'transit')}">
+        ${delivered ? 'Entregue' : (held ? 'Mercadoria retida' : stages[stageIdx].label)}
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill ${delivered ? 'done' : ''}" style="width:${pct}%"></div>
+    </div>
+    <div class="progress-meta">
+      <span>Postado em ${fmtDate(postDate)}</span>
+      <span>Destinatário: ${enc.destinatario}</span>
+    </div>
+    ${held ? `<div class="held-banner"><span class="ic">🔒</span><span>Sua encomenda está retida em análise. Nossa equipe entrará em contato em breve — se preferir, fale com o suporte informando o código ${enc.codigo}.</span></div>` : ''}
+    <div class="timeline-title">Linha do tempo</div>
+  `;
+
+  stages.forEach((s, i) => {
+    const date = new Date(postDate.getTime() + i*msPerDay);
+    const isLast = i === lastIdx;
+    const blocked = held && isLast;
+    const done = !blocked && (i < stageIdx || delivered);
+    const current = !blocked && i === stageIdx && !delivered;
+    const label = blocked ? 'Mercadoria retida' : s.label;
+    const place = blocked ? 'Aguardando liberação' : s.place;
+    const row = document.createElement('div');
+    row.className = 'stop';
+    row.innerHTML = `
+      <div class="stop-marker ${done ? 'done' : ''} ${current ? 'current' : ''} ${blocked ? 'blocked' : ''}"></div>
+      <div class="stop-text">
+        <div class="stop-label ${!(done||current||blocked) ? 'pending' : ''}">${label}</div>
+        <div class="stop-place">${place}</div>
+      </div>
+      <div class="stop-date">${blocked ? '—' : fmtDate(date)}</div>
+    `;
+    resultCard.appendChild(row);
+  });
+
+  resultCard.classList.add('open');
+}
+
+/* ADMIN RENDER */
+function render(){
+  listEl.innerHTML = '';
+  emptyState.style.display = encomendas.length === 0 ? 'block' : 'none';
+
+  let transitCount = 0;
+  let deliveredCount = 0;
+  let heldCount = 0;
+
+  encomendas
+    .slice()
+    .sort((a,b) => new Date(b.postDate) - new Date(a.postDate))
+    .forEach(enc => {
+      const {stages, postDate, stageIdx, delivered, held, pct, msPerDay, lastIdx} = computeStatus(enc);
+      if(delivered) deliveredCount++; else if(held) heldCount++; else transitCount++;
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-top">
+          <div>
+            <div class="code">${enc.codigo}</div>
+            <div class="route">São Paulo<span class="arrow">→</span>${enc.destino}</div>
+          </div>
+          <div class="status-pill ${delivered ? 'delivered' : (held ? 'held' : 'transit')}">
+            ${delivered ? 'Entregue' : (held ? 'Mercadoria retida' : stages[stageIdx].label)}
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${delivered ? 'done' : ''}" style="width:${pct}%"></div>
+        </div>
+        <div class="progress-meta">
+          <span>Postado em ${fmtDate(postDate)}</span>
+          <span>Destinatário: ${enc.destinatario}</span>
+          <span>Prazo: ${enc.dias} dia${enc.dias > 1 ? 's' : ''}</span>
+        </div>
+        <div class="detail ${openId === enc.id ? 'open' : ''}" id="detail-${enc.id}"></div>
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+          <span></span>
+          <div style="display:flex;gap:8px;">
+            ${held ? `<button class="release" data-release="${enc.id}">🔓 Liberar mercadoria</button>` : ''}
+            <button class="small-danger" data-remove="${enc.id}">Remover</button>
+          </div>
+        </div>
+      `;
+
+      card.addEventListener('click', (e) => {
+        if(e.target.closest('[data-remove]') || e.target.closest('[data-release]')) return;
+        openId = openId === enc.id ? null : enc.id;
+        render();
+      });
+
+      listEl.appendChild(card);
+
+      const detailEl = card.querySelector(`#detail-${enc.id}`);
+      if(openId === enc.id){
+        const info = document.createElement('div');
+        info.className = 'info-grid';
+        info.innerHTML = `
+          <div class="info-item"><div class="k">Remetente</div><div class="v">${enc.remetente}</div></div>
+          <div class="info-item"><div class="k">Destinatário</div><div class="v">${enc.destinatario}</div></div>
+          <div class="info-item"><div class="k">Telefone</div><div class="v">${enc.telefone}</div></div>
+          <div class="info-item"><div class="k">Serviço</div><div class="v">${enc.servico}</div></div>
+          <div class="info-item"><div class="k">Transportadora</div><div class="v">${enc.transportadora}</div></div>
+          <div class="info-item"><div class="k">Peso</div><div class="v">${enc.peso !== '—' ? enc.peso + ' kg' : '—'}</div></div>
+          <div class="info-item"><div class="k">Valor declarado</div><div class="v">${enc.valor !== '—' ? 'R$ ' + enc.valor : '—'}</div></div>
+          <div class="info-item full"><div class="k">Endereço de entrega</div><div class="v">${enc.endereco}</div></div>
+          <div class="info-item full"><div class="k">Observações</div><div class="v">${enc.obs}</div></div>
+        `;
+        detailEl.appendChild(info);
+
+        if(held){
+          const banner = document.createElement('div');
+          banner.className = 'held-banner';
+          banner.innerHTML = `<span class="ic">🔒</span><span>Esta encomenda chegou ao prazo final e está retida aguardando liberação manual. Use o botão "Liberar mercadoria" para marcá-la como entregue.</span>`;
+          detailEl.appendChild(banner);
+        }
+
+        stages.forEach((s, i) => {
+          const date = new Date(postDate.getTime() + i*msPerDay);
+          const isLast = i === lastIdx;
+          const blocked = held && isLast;
+          const done = !blocked && (i < stageIdx || delivered);
+          const current = !blocked && i === stageIdx && !delivered;
+          const label = blocked ? 'Mercadoria retida' : s.label;
+          const place = blocked ? 'Aguardando liberação' : s.place;
+          const row = document.createElement('div');
+          row.className = 'stop';
+          row.innerHTML = `
+            <div class="stop-marker ${done ? 'done' : ''} ${current ? 'current' : ''} ${blocked ? 'blocked' : ''}"></div>
+            <div class="stop-text">
+              <div class="stop-label ${!(done||current||blocked) ? 'pending' : ''}">${label}</div>
+              <div class="stop-place">${place}</div>
+            </div>
+            <div class="stop-date">${blocked ? '—' : fmtDate(date)}</div>
+          `;
+          detailEl.appendChild(row);
+        });
+      }
+
+      const removeBtn = card.querySelector('[data-remove]');
+      removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeEncomenda(enc.id);
+      });
+
+      const releaseBtn = card.querySelector('[data-release]');
+      if(releaseBtn){
+        releaseBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          releaseEncomenda(enc.id);
+        });
+      }
+    });
+
+  document.getElementById('stat-total').textContent = encomendas.length;
+  document.getElementById('stat-transit').textContent = transitCount;
+  document.getElementById('stat-delivered').textContent = deliveredCount;
+}
+
+loadEncomendas();
+</script>
+</body>
+</html>
